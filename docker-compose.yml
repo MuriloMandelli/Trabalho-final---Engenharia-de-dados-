@@ -6,6 +6,7 @@ networks:
 volumes:
   minio_data:
   airflow_pg_data:
+  pgdata:
 
 services:
   minio:
@@ -27,6 +28,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   ibge-postgres:
     image: postgres:16
@@ -37,6 +39,10 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-ibge_origem}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Executa os .sql desta pasta automaticamente na PRIMEIRA vez que o banco sobe
+      - ./origem/sql:/docker-entrypoint-initdb.d
     networks:
       - lakehouse-net
     healthcheck:
@@ -44,8 +50,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-
-
 
   spark-master:
     image: apache/spark:3.5.1-python3
@@ -66,6 +70,7 @@ services:
       - ./scripts:/opt/spark/work-dir/scripts
     networks:
       - lakehouse-net
+
   spark-worker:
     image: apache/spark:3.5.1-python3
     container_name: spark_worker
@@ -189,3 +194,18 @@ services:
       - ./airflow_logs:/opt/airflow/logs
     networks:
       - lakehouse-net
+
+  dashboard:
+    build: ./dashboard
+    container_name: ibge_dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://lakehouse_minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    depends_on:
+      - minio
+    networks:
+      - lakehouse-net
+    restart: unless-stopped
