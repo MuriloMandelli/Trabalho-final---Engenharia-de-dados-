@@ -59,7 +59,7 @@ services:
       - SPARK_MODE=master
       - HOME=/tmp
       - SPARK_JARS_IVY=/tmp/.ivy2
-      - MINIO_ENDPOINT=http://lakehouse_minio:9000
+      - MINIO_ENDPOINT=lakehouse_minio:9000
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin123
     ports:
@@ -134,6 +134,7 @@ services:
       - ./scripts:/opt/airflow/scripts
       - ./src:/opt/airflow/src
       - ./airflow_logs:/opt/airflow/logs
+      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - lakehouse-net
 
@@ -155,7 +156,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
-      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://lakehouse_minio:9000}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-lakehouse_minio:9000}
     ports:
       - "8081:8080"
     command: webserver
@@ -164,6 +165,7 @@ services:
       - ./scripts:/opt/airflow/scripts
       - ./src:/opt/airflow/src
       - ./airflow_logs:/opt/airflow/logs
+      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - lakehouse-net
 
@@ -185,13 +187,14 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
-      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://lakehouse_minio:9000}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-lakehouse_minio:9000}
     command: scheduler
     volumes:
       - ./scripts/dags:/opt/airflow/dags
       - ./scripts:/opt/airflow/scripts
       - ./src:/opt/airflow/src
       - ./airflow_logs:/opt/airflow/logs
+      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - lakehouse-net
 
@@ -201,7 +204,7 @@ services:
     ports:
       - "8501:8501"
     environment:
-      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://lakehouse_minio:9000}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-lakehouse_minio:9000}
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
     depends_on:

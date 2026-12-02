@@ -1,6 +1,17 @@
+import socket
+def _s3a_ep(raw):
+    val = (raw or _s3a_ep(MINIO_ENDPOINT)).replace("http://", "").replace("https://", "").strip()
+    host, port = (val.split(":", 1) if ":" in val else (val, "9000"))
+    if "_" in host:
+        try:
+            host = socket.gethostbyname(host)
+        except Exception:
+            pass
+    return f"{host}:{port}"
+
 import os
 
-MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "http://lakehouse_minio:9000")
+MINIO_ENDPOINT = _s3a_ep(os.getenv("MINIO_ENDPOINT", "lakehouse_minio:9000"))
 MINIO_ACCESS_KEY = os.getenv("MINIO_ROOT_USER", "minioadmin")
 MINIO_SECRET_KEY = os.getenv("MINIO_ROOT_PASSWORD", "minioadmin123")
 
@@ -12,10 +23,12 @@ POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD", "admin")
 
 from pyspark.sql import SparkSession
 
+MINIO_ENDPOINT_SPARK = MINIO_ENDPOINT.replace("http://", "").replace("https://", "")
+
 builder = (
     SparkSession.builder
     .appName("MinIO-Delta-Lake")
-    .config("spark.hadoop.fs.s3a.endpoint", MINIO_ENDPOINT)
+    .config("spark.hadoop.fs.s3a.endpoint", _s3a_ep(MINIO_ENDPOINT))
     .config("spark.hadoop.fs.s3a.endpoint.region", "us-east-1")
     .config("spark.hadoop.fs.s3a.access.key", MINIO_ACCESS_KEY)
     .config("spark.hadoop.fs.s3a.secret.key", MINIO_SECRET_KEY)
@@ -24,9 +37,28 @@ builder = (
     .config("spark.hadoop.fs.s3a.aws.credentials.provider", "org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider")
     .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
     .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog")
+.config("spark.network.timeout", "600s")
+.config("spark.executor.heartbeatInterval", "60s")
 )
 
 spark = builder.getOrCreate()
+for _k in ["fs.s3a.endpoint", "spark.hadoop.fs.s3a.endpoint", "fs.s3a.endpoint.url"]:
+    _v = spark._jsc.hadoopConfiguration().get(_k)
+    if _v:
+        spark._jsc.hadoopConfiguration().set(_k, _v.replace("http://", "").replace("https://", ""))
+spark._jsc.hadoopConfiguration().set("fs.s3a.endpoint", _s3a_ep(MINIO_ENDPOINT))
+spark._jsc.hadoopConfiguration().set("fs.s3a.connection.ssl.enabled", "false")
+spark._jsc.hadoopConfiguration().set("fs.s3a.endpoint", _s3a_ep(MINIO_ENDPOINT))
+spark._jsc.hadoopConfiguration().set("fs.s3a.connection.ssl.enabled", "false")
+spark._jsc.hadoopConfiguration().set("fs.s3a.path.style.access", "true")
+
+
+for _prop in ["fs.s3a.endpoint", "spark.hadoop.fs.s3a.endpoint", "fs.s3a.endpoint.url", "spark.hadoop.fs.s3a.endpoint.url"]:
+    spark._jsc.hadoopConfiguration().set(_prop, _s3a_ep(MINIO_ENDPOINT))
+spark._jsc.hadoopConfiguration().set("fs.s3a.connection.ssl.enabled", "false")
+spark._jsc.hadoopConfiguration().set("fs.s3a.path.style.access", "true")
+spark.conf.set("spark.hadoop.fs.s3a.endpoint", _s3a_ep(MINIO_ENDPOINT))
+spark.conf.set("spark.hadoop.fs.s3a.connection.ssl.enabled", "false")
 
 caminho_landing = 's3a://landing'
 
