@@ -1,6 +1,17 @@
+import socket
+def _s3a_ep(raw):
+    val = (raw or _s3a_ep(os.getenv("MINIO_ENDPOINT", "lakehouse_minio:9000"))).replace("http://", "").replace("https://", "").strip()
+    host, port = (val.split(":", 1) if ":" in val else (val, "9000"))
+    if "_" in host:
+        try:
+            host = socket.gethostbyname(host)
+        except Exception:
+            pass
+    return f"{host}:{port}"
+
 import os
 
-MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "http://lakehouse_minio:9000")
+MINIO_ENDPOINT = _s3a_ep(os.getenv("MINIO_ENDPOINT", _s3a_ep(os.getenv("MINIO_ENDPOINT", "lakehouse_minio:9000"))))
 MINIO_ACCESS_KEY = os.getenv("MINIO_ROOT_USER", "minioadmin")
 MINIO_SECRET_KEY = os.getenv("MINIO_ROOT_PASSWORD", "minioadmin123")
 

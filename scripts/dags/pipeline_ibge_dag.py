@@ -12,7 +12,7 @@ SCRIPTS_DIR = "/opt/airflow/scripts/py"
 SPARK_SUBMIT = (
     "docker exec -e HOME=/tmp -e SPARK_JARS_IVY=/tmp/.ivy2 spark_master "
     "/opt/spark/bin/spark-submit --master spark://spark-master:7077 "
-    "--conf spark.jars.ivy=/tmp/.ivy2 "
+    "--conf spark.jars.ivy=/tmp/.ivy2 --conf spark.hadoop.fs.s3a.endpoint=lakehouse_minio:9000 --conf spark.hadoop.fs.s3a.connection.ssl.enabled=false "
     "--packages io.delta:delta-spark_2.12:3.2.0,org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.262"
 )
 

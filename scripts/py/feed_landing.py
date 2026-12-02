@@ -45,7 +45,7 @@ conn.close()
 import boto3
 from botocore.config import Config
 
-MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT") or "http://lakehouse_minio:9000"
+MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT") or "lakehouse_minio:9000"
 MINIO_ACCESS_KEY = os.getenv("MINIO_ROOT_USER") or os.getenv("MINIO_ACCESS_KEY", "minioadmin")
 MINIO_SECRET_KEY = os.getenv("MINIO_ROOT_PASSWORD") or os.getenv("MINIO_SECRET_KEY", "minioadmin123")
 
